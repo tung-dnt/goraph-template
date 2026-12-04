@@ -1,0 +1,22 @@
+# Keep the build context to what the Go build reads.
+.git
+.github
+.omp
+.idea
+
+tmp/
+# Local secrets; production gets them from the deploy platform's environment.
+.env
+
+docs/
+scripts/
+*.md
+LICENSE
+.air.toml
+.custom-gcl.yml
+.golangci.yml
+justfile
+sqlc.yaml
+docker-compose.yml
+Dockerfile
+.dockerignore

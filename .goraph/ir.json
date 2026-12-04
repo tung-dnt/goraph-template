@@ -1,0 +1,9 @@
+{
+	"schema": "goraph.ir/v1",
+	"module": "github.com/tung-dnt/goraph-template",
+	"features": null,
+	"records": null,
+	"errors": null,
+	"leaves": null,
+	"operations": null
+}

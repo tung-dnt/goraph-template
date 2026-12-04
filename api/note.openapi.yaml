@@ -1,0 +1,253 @@
+openapi: 3.1.0
+info:
+  title: Notes API
+  version: 0.1.0
+  description: >-
+    The HTTP contract of the example note domain. It is the only authority for paths, schemas, status codes and
+    security of this API: change it here, then run `just api-gen`.
+tags:
+  - name: notes
+    description: Short text notes.
+
+# Secured unless an operation says otherwise. No credential verifier is configured yet, so a secured operation
+# answers 401 to every request (internal/server/openapi.go). The note operations are public on purpose: `security: []`.
+security:
+  - bearerAuth: []
+
+paths:
+  /notes:
+    get:
+      operationId: listNotes
+      tags: [notes]
+      summary: List notes, newest first.
+      description: Ordered by creation time and id, both descending, so a page never repeats or skips a note.
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Offset"
+      responses:
+        "200":
+          description: One page of notes.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NoteList"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+    post:
+      operationId: createNote
+      tags: [notes]
+      summary: Post a note.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewNote"
+      responses:
+        "201":
+          description: The note was stored.
+          headers:
+            Location:
+              description: The path of the new note.
+              required: true
+              schema:
+                type: string
+                examples: ["/notes/42"]
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Note"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+  /notes/{id}:
+    get:
+      operationId: getNote
+      tags: [notes]
+      summary: Read one note.
+      security: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
+      responses:
+        "200":
+          description: The note.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Note"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: A bearer token. The verifier is yours to choose, see ARCHITECTURE.md.
+
+  parameters:
+    Limit:
+      name: limit
+      in: query
+      description: How many notes to return.
+      schema:
+        type: integer
+        format: int32
+        minimum: 1
+        maximum: 100
+        default: 20
+    Offset:
+      name: offset
+      in: query
+      description: How many notes to skip.
+      schema:
+        type: integer
+        format: int32
+        minimum: 0
+        maximum: 100000
+        default: 0
+
+  schemas:
+    Note:
+      type: object
+      required: [id, title, body, createdAt]
+      properties:
+        id:
+          type: integer
+          format: int64
+          examples: [42]
+        title:
+          type: string
+          minLength: 1
+          maxLength: 120
+          examples: ["Groceries"]
+        body:
+          type: string
+          maxLength: 5000
+          examples: ["milk, eggs"]
+        createdAt:
+          type: string
+          format: date-time
+    NewNote:
+      type: object
+      description: What a client sets on a new note; anything else is refused.
+      additionalProperties: false
+      required: [title, body]
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 120
+          examples: ["Groceries"]
+        body:
+          type: string
+          maxLength: 5000
+          examples: ["milk, eggs"]
+    NoteList:
+      type: object
+      required: [items, total]
+      properties:
+        items:
+          type: array
+          maxItems: 100
+          items:
+            $ref: "#/components/schemas/Note"
+        total:
+          type: integer
+          format: int64
+          minimum: 0
+          description: How many notes there are, not how many this page holds.
+    Problem:
+      type: object
+      description: An RFC 9457 problem. Every error of this API, from a handler or from the server, has this shape.
+      required: [type, title, status]
+      properties:
+        type:
+          type: string
+          description: A URI reference naming the kind of problem; about:blank when the status says it all.
+          examples: ["about:blank"]
+        title:
+          type: string
+          examples: ["Not Found"]
+        status:
+          type: integer
+          minimum: 400
+          maximum: 599
+        detail:
+          type: string
+          description: Safe to show; never echoes what the client sent.
+        requestId:
+          type: string
+          description: The X-Request-Id of the response, to quote when reporting the problem.
+
+  responses:
+    BadRequest:
+      description: The request is malformed or does not match this contract.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    NotFound:
+      description: No such resource.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    PayloadTooLarge:
+      description: The request body is over the limit of the server.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    UnsupportedMediaType:
+      description: The request body is not application/json.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    Unprocessable:
+      description: The request is well formed but breaks a business rule.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    InternalError:
+      description: The server failed. The detail says nothing of why; the server log does.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    Unavailable:
+      description: The request ran out of time, or a dependency is down. Retry later.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"

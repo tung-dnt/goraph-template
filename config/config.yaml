@@ -1,0 +1,39 @@
+http:
+  hostname: ""
+  port: 8000
+  # The limits of a short JSON API: tune them against the gateway in front of the service and the payloads it
+  # really carries. Every one is overridable as GO_HTTP_<KEY>, ie: GO_HTTP_MAXBODYBYTES=524288
+  readHeaderTimeout: "5s"
+  readTimeout: "15s"
+  writeTimeout: "20s"
+  idleTimeout: "60s"
+  # 32 KiB
+  maxHeaderBytes: 32768
+  # 2 MiB, counted on the bytes read as well as on Content-Length
+  maxBodyBytes: 2097152
+  # The budget of the context of a request, which the database calls of the request run in
+  requestTimeout: "10s"
+  shutdownTimeout: "15s"
+  tls:
+    enabled: false
+    certificate: ""
+    key: ""
+
+app:
+  name: "goraphtemplate"
+  environment: "local"
+
+database:
+  # Application data lives in PostgreSQL. Migrations are embedded in the binary and applied by the migrate-*
+  # just recipes (and, in the test environment, by the server itself on a throwaway schema).
+  connection: "postgres://goraphtemplate:goraphtemplate@localhost:5432/goraphtemplate?sslmode=disable"
+  # Used when the environment is "test". Empty by default: the tests start a throwaway postgres container
+  # (pkg/testdb), so no local database is needed. CI points them at its postgres service with
+  # GO_DATABASE_TESTCONNECTION instead.
+  # $RAND will be automatically replaced with a random value, giving each test process its own
+  # throwaway schema so that packages tested in parallel cannot clobber each other. The schema is
+  # created on startup and dropped on shutdown. Example:
+  #   postgres://goraphtemplate:goraphtemplate@localhost:5432/goraphtemplate?sslmode=disable&search_path=test_$RAND
+  testConnection: ""
+  # Test environment only: leave the test schema when the server stops, for a test that restarts the server on it.
+  keepTestSchema: false

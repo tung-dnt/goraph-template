@@ -1,0 +1,96 @@
+name: CI
+
+on:
+  push:
+    branches: [ main, dev ]
+  pull_request:
+    branches: [ main, dev ]
+
+permissions:
+  contents: read
+
+jobs:
+
+  check:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: goraphtemplate
+          POSTGRES_PASSWORD: goraphtemplate
+          POSTGRES_DB: goraphtemplate
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U goraphtemplate -d goraphtemplate"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      # Point tests at the CI Postgres service. Without this the tests start their own testcontainers
+      # Postgres (pkg/testdb), which this job does not need. $RAND is a literal here: the app replaces it per
+      # test process for schema isolation.
+      GO_DATABASE_TESTCONNECTION: "postgres://goraphtemplate:goraphtemplate@localhost:5432/goraphtemplate?sslmode=disable&search_path=test_$RAND"
+
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        # The secrets scan reads the whole history.
+        fetch-depth: 0
+
+    - name: Set up Go
+      uses: actions/setup-go@v5
+      with:
+        go-version-file: go.mod
+        cache: true
+        cache-dependency-path: go.sum
+
+    - name: Set up golangci-lint
+      # `just lint` builds the copy that carries goraph's rules (.custom-gcl.yml) on top of this one.
+      uses: golangci/golangci-lint-action@v8
+      with:
+        version: v2.14.0
+        install-only: true
+
+    - name: Set up just
+      uses: extractions/setup-just@v4
+
+    # Every gate runs even when an earlier one failed, so one run shows all that is wrong.
+    - name: SQL
+      if: ${{ !cancelled() }}
+      run: just sqlc-vet sqlc-verify
+
+    - name: API contract
+      if: ${{ !cancelled() }}
+      run: just api-verify
+
+    - name: Lint
+      if: ${{ !cancelled() }}
+      run: just lint
+
+    - name: Go vulnerabilities
+      if: ${{ !cancelled() }}
+      run: just vuln
+
+    - name: Secrets
+      if: ${{ !cancelled() }}
+      run: just secrets
+
+    - name: Dependencies
+      if: ${{ !cancelled() }}
+      run: just deps
+
+    - name: Graph and architecture
+      if: ${{ !cancelled() }}
+      run: just graph
+
+    - name: Tests
+      if: ${{ !cancelled() }}
+      run: just test
+
+    - name: Build
+      if: ${{ !cancelled() }}
+      run: just build

@@ -1,0 +1,9 @@
+# golangci-lint with goraph's per-package rules (ARC-021, CON-008), built by `golangci-lint custom` (just lint does it).
+# The version of golangci-lint is the one CI installs; the plugin is the module github.com/tung-dnt/goraph/lint.
+version: v2.14.0
+name: golangci-lint-goraph
+destination: ./tmp
+plugins:
+  - module: github.com/tung-dnt/goraph/lint
+    import: github.com/tung-dnt/goraph/lint
+    version: v0.1.0

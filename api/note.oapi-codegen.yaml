@@ -1,0 +1,10 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/oapi-codegen/oapi-codegen/v2.9.0/configuration-schema.json
+# Run from the repository root: just api-gen. The output is generated and committed, never hand-edited.
+package: httpapi
+generate:
+  echo5-server: true
+  strict-server: true
+  models: true
+  embedded-spec: true
+output: internal/note/adapters/httpapi/api.gen.go
+allow-remote-refs-from: []

@@ -1,0 +1,44 @@
+version: "2"
+
+run:
+  timeout: 5m
+  tests: true
+
+linters:
+  default: none
+  enable:
+    - errcheck
+    - govet
+    - staticcheck
+    - revive
+    - gosec
+    - errorlint
+    - ineffassign
+    - unused
+    # Resources and contexts: a body, a row set or a context that is never closed or cancelled, and a context that is
+    # dropped on the way to a call.
+    - bodyclose
+    - sqlclosecheck
+    - rowserrcheck
+    - contextcheck
+    # Duplicated code, in place of a separate scanner: move shared code into one place instead of copying it.
+    - dupl
+    # goraph's rules for the leaf packages of a domain (commands and queries): ARC-021 and CON-008. It is not part of
+    # golangci-lint: `just lint` builds the binary that carries it (.custom-gcl.yml) and runs that.
+    - goraph
+  settings:
+    govet:
+      enable: [copylocks, lostcancel]
+    dupl:
+      threshold: 100
+    custom:
+      goraph:
+        type: module
+        description: goraph rules for the commands and queries of a domain (ARC-021, CON-008)
+  exclusions:
+    # oapi-codegen and sqlc output carry a "Code generated ... DO NOT EDIT." header, so it is skipped.
+    generated: strict
+    rules:
+      # Tests repeat a request and its assertions on purpose.
+      - path: _test\.go
+        linters: [dupl]

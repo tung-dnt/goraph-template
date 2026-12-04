@@ -1,0 +1,20 @@
+{
+	"schema": "goraph.ownership/v1",
+	"files": [
+		{
+			"path": ".goraph/architecture.yaml",
+			"owner": "compiler",
+			"sha256": "e55850a3aae7857dfb262042d8fbc7b0beb8a9ed716a7ddeb35f85483946401a"
+		},
+		{
+			"path": ".goraph/generation.lock",
+			"owner": "compiler",
+			"sha256": "10f68cd1386b16da33ba94d899d1123b2fe5094e0dcf81d4bdd9b73b43046f3d"
+		},
+		{
+			"path": ".goraph/ir.json",
+			"owner": "compiler",
+			"sha256": "19647f4275a6a71fc2de7ff33498b912ca8dd176a3edc26c9064c9f05f560138"
+		}
+	]
+}

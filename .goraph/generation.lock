@@ -1,0 +1,7 @@
+{
+	"schema": "goraph.lock/v1",
+	"goraph": "0.1.0-dev",
+	"ir_schema": "goraph.ir/v1",
+	"go": "go1.27.4",
+	"ir_sha256": "19647f4275a6a71fc2de7ff33498b912ca8dd176a3edc26c9064c9f05f560138"
+}
